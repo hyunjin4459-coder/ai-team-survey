@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🤖 AI 활용도 진단 테스트</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --font: 'Noto Sans KR', -apple-system, 'Apple SD Gothic Neo', sans-serif;
+  --accent: #7c3aed;
+  --text: #f8fafc;
+  --text-muted: #94a3b8;
+  --bg-card: rgba(255,255,255,0.06);
+  --border: rgba(255,255,255,0.1);
+  --radius: 16px;
+  --tr: 0.45s cubic-bezier(0.4,0,0.2,1);
+}
+
+html, body { height: 100%; width: 100%; overflow: hidden; font-family: var(--font); color: var(--text); background: #060612; }
+
+/* ── Progress ─────────────────────────────────── */
+#progress-wrap { position: fixed; top: 0; left: 0; right: 0; height: 4px; background: rgba(255,255,255,0.08); z-index: 100; }
+#progress-fill { height: 100%; background: linear-gradient(90deg,#7c3aed,#06b6d4); transition: width 0.4s ease; border-radius: 0 2px 2px 0; }
+
+/* ── Screen system ────────────────────────────── */
+#screen-wrap { position: fixed; inset: 0; overflow: hidden; }
+.screen {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 28px 18px 90px;
+  overflow-y: auto; -webkit-overflow-scrolling: touch;
+  transform: translateX(100%); transition: transform var(--tr);
+}
+.screen.active { transform: translateX(0); }
+.screen.exit   { transform: translateX(-100%); }
+
+/* Backgrounds */
+.bg-intro  { background: linear-gradient(160deg,#100828 0%,#0a1830 60%,#091620 100%); }
+.bg-q1     { background: linear-gradient(160deg,#1a0533 0%,#0e1e50 100%); }
+.bg-a      { background: linear-gradient(160deg,#0e1e50 0%,#0c2348 100%); }
+.bg-b      { background: linear-gradient(160deg,#0c2348 0%,#0a2838 100%); }
+.bg-c      { background: linear-gradient(160deg,#0a2838 0%,#07223a 100%); }
+.bg-q3     { background: linear-gradient(160deg,#072a20 0%,#092848 100%); }
+.bg-d      { background: linear-gradient(160deg,#092848 0%,#081d38 100%); }
+.bg-e      { background: linear-gradient(160deg,#081d38 0%,#0a2222 100%); }
+.bg-f      { background: linear-gradient(160deg,#0a2222 0%,#0f2218 100%); }
+.bg-final  { background: linear-gradient(160deg,#112215 0%,#101a28 100%); }
+.bg-result { background: linear-gradient(160deg,#14082a 0%,#050c22 100%); }
+
+/* ── Card ─────────────────────────────────────── */
+.card {
+  width: 100%; max-width: 520px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  padding: 32px 26px 26px;
+  backdrop-filter: blur(12px);
+}
+
+/* ── Intro ────────────────────────────────────── */
+.intro-icon { font-size: 72px; text-align: center; margin-bottom: 20px; animation: float 3s ease-in-out infinite; }
+@keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+.intro-title { font-size: 26px; font-weight: 900; text-align: center; line-height: 1.3; margin-bottom: 10px; }
+.intro-sub { color: var(--text-muted); text-align: center; font-size: 14px; margin-bottom: 28px; line-height: 1.7; }
+
+.name-label { font-size: 12px; font-weight: 700; color: var(--text-muted); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 8px; }
+.name-input {
+  width: 100%;
+  background: rgba(255,255,255,0.07); border: 1.5px solid var(--border);
+  border-radius: 12px; padding: 14px 16px;
+  font-size: 16px; font-family: var(--font); color: var(--text);
+  outline: none; transition: border-color 0.2s; margin-bottom: 22px;
+}
+.name-input:focus { border-color: #7c3aed; }
+.name-input::placeholder { color: #3a4557; }
+
+/* ── Question ─────────────────────────────────── */
+.q-label { font-size: 11px; font-weight: 700; color: #7c3aed; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 10px; }
+.q-text  { font-size: 21px; font-weight: 800; line-height: 1.4; margin-bottom: 8px; }
+.q-hint  { font-size: 13px; color: var(--text-muted); margin-bottom: 20px; }
+
+/* ── Options ──────────────────────────────────── */
+.options { display: flex; flex-direction: column; gap: 9px; margin-bottom: 22px; }
+.opt {
+  width: 100%; background: rgba(255,255,255,0.05);
+  border: 1.5px solid rgba(255,255,255,0.09);
+  border-radius: 13px; padding: 13px 16px;
+  font-size: 15px; font-family: var(--font); color: var(--text);
+  text-align: left; cursor: pointer; transition: all 0.18s;
+  display: flex; align-items: center; gap: 12px; line-height: 1.45;
+}
+.opt:active { transform: scale(0.985); }
+.opt.selected { background: rgba(124,58,237,0.18); border-color: #7c3aed; color: #c4b5fd; }
+
+.opt .chk {
+  width: 22px; height: 22px; border-radius: 6px;
+  border: 2px solid rgba(255,255,255,0.18);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; transition: all 0.18s; font-size: 13px;
+}
+.opt.selected .chk { background: #7c3aed; border-color: #7c3aed; }
+.opt.radio .chk { border-radius: 50%; }
+
+/* ── Star rating ──────────────────────────────── */
+.stars { display: flex; gap: 14px; justify-content: center; margin: 14px 0 26px; }
+.star { font-size: 42px; cursor: pointer; transition: transform 0.15s; filter: grayscale(1) brightness(0.4); }
+.star.lit { filter: none; }
+.star:active { transform: scale(1.25); }
+.star-label { text-align: center; font-size: 13px; color: var(--text-muted); margin-bottom: 10px; }
+
+/* ── Buttons ──────────────────────────────────── */
+.btn-next {
+  width: 100%; padding: 15px;
+  background: linear-gradient(90deg,#7c3aed,#2563eb);
+  border: none; border-radius: var(--radius);
+  font-size: 16px; font-weight: 700; font-family: var(--font); color: white;
+  cursor: pointer; transition: all 0.2s;
+  opacity: 0.35; pointer-events: none;
+}
+.btn-next.on { opacity: 1; pointer-events: auto; }
+.btn-next.on:active { transform: scale(0.98); }
+
+.btn-copy {
+  width: 100%; padding: 14px;
+  background: rgba(255,255,255,0.08); border: 1.5px solid rgba(255,255,255,0.18);
+  border-radius: var(--radius);
+  font-size: 15px; font-weight: 600; font-family: var(--font); color: var(--text);
+  cursor: pointer; transition: all 0.2s; margin-bottom: 10px;
+}
+.btn-copy:active { transform: scale(0.98); }
+.btn-copy.copied { background: rgba(34,197,94,0.18); border-color: #22c55e; }
+
+/* ── Result ───────────────────────────────────── */
+.r-badge { font-size: 11px; font-weight: 700; color: #7c3aed; letter-spacing: 0.12em; text-align: center; margin-bottom: 10px; }
+.r-emoji { font-size: 76px; text-align: center; margin-bottom: 14px; animation: pop 0.5s cubic-bezier(0.34,1.56,0.64,1); }
+@keyframes pop { from{transform:scale(0.4);opacity:0} to{transform:scale(1);opacity:1} }
+.r-type  { font-size: 26px; font-weight: 900; text-align: center; margin-bottom: 18px; line-height: 1.35; }
+.r-msg   { font-size: 15px; color: #b8c8e0; text-align: center; line-height: 1.8; padding: 18px; background: rgba(255,255,255,0.04); border-radius: 12px; margin-bottom: 24px; }
+.divider { height: 1px; background: var(--border); margin: 18px 0; }
+.credit  { text-align: center; font-size: 12px; color: #3a4a60; margin-top: 14px; line-height: 1.7; }
+.credit em { color: #7c3aed; font-style: normal; }
+
+/* ── Dup overlay ──────────────────────────────── */
+#dup-overlay {
+  position: fixed; inset: 0;
+  background: linear-gradient(160deg,#0f0524 0%,#040c20 100%);
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px; z-index: 200;
+}
+
+/* ── Scrollbar ────────────────────────────────── */
+::-webkit-scrollbar { width: 3px; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<div id="progress-wrap"><div id="progress-fill" style="width:0%"></div></div>
+<div id="screen-wrap"></div>
+
+<script>
+// ═══════════════════════════════════════════
+//  DATA
+// ═══════════════════════════════════════════
+
+const OPT_Q1    = ['거의 안 씀','가끔 (주 1~2회)','매일'];
+const OPT_Q3    = ['처음 들어요','들어보긴 했어요','써봤어요'];
+const OPT_FINAL = ['예, 해보고 싶어요','아직은 잘 모르겠어요','관심은 있는데 방법을 몰라서요'];
+const OPT_USE   = ['문서·보고서 작성','데이터·엑셀 정리','자료 검색·요약','번역','아이디어 정리'];
+const OPT_INT   = ['문서·보고서 작성','데이터·엑셀 정리','자료 검색·요약','반복 양식 자동화','특별히 없음'];
+const OPT_WHY_N = ['필요성을 못 느낌','뭘 어떻게 써야 할지 모름','시간이 없음','보안이 걱정됨','회사 방침상 어려움'];
+const OPT_MORE  = ['결과 퀄리티가 아쉬움','영어 위주라 불편','어떻게 활용할지 모름','시간이 없음'];
+const OPT_BEST  = ['반복 업무 자동화','긴 문서 빠른 요약','코드·수식 작성','아이디어 발산','보고서 초안 작성'];
+const OPT_INTRO = ['짧은 데모 영상','직접 따라해보는 실습','문서·가이드 자료','1:1로 알려주기'];
+const OPT_BAR   = ['어떻게 시작할지 모름','업무에 어떻게 적용할지 모름','시간이 없음','딱히 관심이 없음','보안이 걱정됨'];
+const OPT_EXPECT= ['문서·보고서 자동화','엑셀·데이터 처리','코드·매크로 작성','보고서 초안','자료 검색·요약'];
+const OPT_GOOD  = ['시간 절약','결과물 퀄리티 향상','아이디어 확장','반복 작업 해방'];
+
+const DEFS = {
+  intro: { bg:'bg-intro' },
+  q1:   { bg:'bg-q1',  label:'Q1', q:'AI 도구(ChatGPT, Claude 등)를 업무에 얼마나 쓰시나요?', type:'radio',  opts:OPT_Q1 },
+  a1:   { bg:'bg-a',   label:'A-1', q:'잘 안 쓰게 되는 이유가 뭔가요?', type:'check', opts:OPT_WHY_N, hint:'해당하는 것 모두 선택' },
+  a2:   { bg:'bg-a',   label:'A-2', q:'관심 가는 활용 분야가 있다면?', type:'check', opts:OPT_INT, hint:'해당하는 것 모두 선택' },
+  b1:   { bg:'bg-b',   label:'B-1', q:'주로 어떤 용도로 쓰시나요?', type:'check', opts:OPT_USE, hint:'해당하는 것 모두 선택' },
+  b2:   { bg:'bg-b',   label:'B-2', q:'현재 AI 도구 사용 만족도는?', type:'star' },
+  b3:   { bg:'bg-b',   label:'B-3', q:'더 활용하고 싶은데 막히는 점이 있나요?', type:'check', opts:OPT_MORE, hint:'해당하는 것 모두 선택' },
+  c1:   { bg:'bg-c',   label:'C-1', q:'주로 어떤 용도로 쓰시나요?', type:'check', opts:OPT_USE, hint:'해당하는 것 모두 선택' },
+  c2:   { bg:'bg-c',   label:'C-2', q:'가장 도움됐던 사용 사례는?', type:'radio', opts:OPT_BEST },
+  c3:   { bg:'bg-c',   label:'C-3', q:'팀원에게 추천하고 싶은 기능은?', type:'check', opts:OPT_USE, hint:'해당하는 것 모두 선택' },
+  q3:   { bg:'bg-q3',  label:'Q3', q:'Claude Code에 대해 알고 계셨나요?', type:'radio', opts:OPT_Q3, hint:'솔직하게 답해주세요 😊' },
+  d1:   { bg:'bg-d',   label:'D-1', q:'어떤 방식으로 소개받으면 좋겠나요?', type:'check', opts:OPT_INTRO, hint:'해당하는 것 모두 선택' },
+  d2:   { bg:'bg-d',   label:'D-2', q:'관심 있는 AI 활용 분야는?', type:'check', opts:OPT_INT, hint:'해당하는 것 모두 선택' },
+  e1:   { bg:'bg-e',   label:'E-1', q:'왜 아직 안 써보셨나요?', type:'check', opts:OPT_BAR, hint:'해당하는 것 모두 선택' },
+  e2:   { bg:'bg-e',   label:'E-2', q:'Claude Code에서 가장 기대되는 기능은?', type:'check', opts:OPT_EXPECT, hint:'해당하는 것 모두 선택' },
+  e3:   { bg:'bg-e',   label:'E-3', q:'어떤 방식으로 배우고 싶나요?', type:'radio', opts:OPT_INTRO },
+  f1:   { bg:'bg-f',   label:'F-1', q:'어떤 업무에 써봤나요?', type:'check', opts:OPT_EXPECT, hint:'해당하는 것 모두 선택' },
+  f2:   { bg:'bg-f',   label:'F-2', q:'유용했던 점은?', type:'check', opts:OPT_GOOD, hint:'해당하는 것 모두 선택' },
+  f3:   { bg:'bg-f',   label:'F-3', q:'아쉬운 점이나 장벽이 있다면?', type:'check', opts:OPT_BAR, hint:'해당하는 것 모두 선택' },
+  final:{ bg:'bg-final',label:'마무리', q:'같이 AI를 써볼 의향이 있으신가요? 🙋', type:'radio', opts:OPT_FINAL },
+  result:{ bg:'bg-result' },
+};
+
+const RESULTS = {
+  AD:{ emoji:'🌱', type:'AI 씨앗형',    msg:'지금이 딱 시작할 타이밍이에요.\n가장 쉬운 것부터 같이 시작해봐요!' },
+  AE:{ emoji:'🔍', type:'AI 관찰형',    msg:'이미 관심이 있으시네요!\n30분 실습으로 첫걸음 떼볼게요.' },
+  AF:{ emoji:'🔍', type:'AI 관찰형',    msg:'Claude Code 경험도 있으시네요!\n전반적 AI 활용으로 도약할 준비가 됐어요.' },
+  BD:{ emoji:'🚀', type:'AI 성장형',    msg:'쓰고 계신 데다 Claude Code까지 더하면\n그야말로 날개를 다는 거예요.' },
+  BE:{ emoji:'⚡', type:'AI 도약형',    msg:'한 단계만 더 가면 헤비유저예요.\n같이 가봐요!' },
+  BF:{ emoji:'🌟', type:'AI 선도형',    msg:'이미 잘 쓰고 계세요.\nClaude Code로 팀 전체를 끌어올려봐요!' },
+  CD:{ emoji:'🚀', type:'AI 성장형',    msg:'헤비유저인데 Claude Code는 아직이시군요!\n써보면 완전히 달라질 거예요.' },
+  CE:{ emoji:'🌟', type:'AI 선도형',    msg:'이미 잘 쓰고 계세요.\nClaude Code로 팀 전체를 끌어올려봐요!' },
+  CF:{ emoji:'👑', type:'AI 챔피언형',  msg:'당신이 팀의 AI 챔피언이에요.\n노하우 공유 꼭 부탁드려요! 🙏' },
+};
+
+// ▼ Google Apps Script 웹앱 URL을 여기에 붙여넣기
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbxiDeQ6V2ZYBFigBvlgIzOC0mWMYpmEqwezNctGR4e8s8VgHhWcM2IO4s337yAj-Av6OQ/exec';
+
+// ═══════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════
+
+let S = {
+  name: '', q1: null, q3: null,
+  ans: {}, cur: 'intro',
+};
+let busy = false;
+
+function seq() {
+  const p1 = {A:['a1','a2'],B:['b1','b2','b3'],C:['c1','c2','c3']}[S.q1] || [];
+  const p3 = {D:['d1','d2'],E:['e1','e2','e3'],F:['f1','f2','f3']}[S.q3] || [];
+  return ['intro','q1',...p1,'q3',...p3,'final','result'];
+}
+
+function nextOf(id) {
+  const s = seq(); const i = s.indexOf(id);
+  return (i < 0 || i >= s.length-1) ? null : s[i+1];
+}
+
+function pct() {
+  const s = seq(); const i = s.indexOf(S.cur);
+  return s.length <= 1 ? 0 : Math.round(i/(s.length-1)*100);
+}
+
+// ═══════════════════════════════════════════
+//  RENDER
+// ═══════════════════════════════════════════
+
+function html_intro() {
+  return `<div class="card">
+  <div class="intro-icon">🤖</div>
+  <div class="intro-title">우리 팀 AI 활용도<br>진단 테스트</div>
+  <div class="intro-sub">5~7분이면 완료됩니다.<br>솔직한 답변이 팀에 도움이 돼요 😊</div>
+  <div class="name-label">이름 (닉네임 가능)</div>
+  <input class="name-input" id="nameInp" type="text" placeholder="예: 홍길동" maxlength="20" autocomplete="off">
+  <button class="btn-next" id="introBtn" onclick="doIntro()">시작하기 →</button>
+</div>
+<div class="credit" style="margin-top:18px;">⚡ <em>Claude Code</em>로 제작 &nbsp;|&nbsp; 결과는 팀 AI 도입에만 활용됩니다</div>`;
+}
+
+function html_q(id) {
+  const d = DEFS[id];
+  const a = S.ans[id];
+  const cur = d.type === 'star' ? (a||0) : (Array.isArray(a)?a:[]);
+  const hasA = d.type==='star' ? cur>0 : cur.length>0;
+  const nxt = nextOf(id);
+  const btnTxt = nxt==='result' ? '결과 보기 🎉' : '다음 →';
+
+  let body = '';
+  if (d.type === 'star') {
+    const lbl = ['','별로예요','아쉬워요','괜찮아요','좋아요','최고예요!'][cur]||'';
+    body = `<div class="star-label" id="sl_${id}">${lbl}</div>
+<div class="stars">
+${[1,2,3,4,5].map(n=>`<span class="star ${cur>=n?'lit':''}" onclick="doStar('${id}',${n})">⭐</span>`).join('')}
+</div>`;
+  } else {
+    const isR = d.type==='radio';
+    body = `<div class="options">
+${d.opts.map(o=>{
+  const sel = isR ? a===o : cur.includes(o);
+  return `<button class="opt${isR?' radio':''} ${sel?'selected':''}" onclick="doOpt('${id}','${esc(o)}',${isR})">
+  <span class="chk">${sel?'✓':''}</span><span>${o}</span>
+</button>`;
+}).join('')}
+</div>`;
+  }
+
+  return `<div class="card">
+  <div class="q-label">${d.label}</div>
+  <div class="q-text">${d.q}</div>
+  ${d.hint?`<div class="q-hint">${d.hint}</div>`:''}
+  ${body}
+  <button class="btn-next${hasA?' on':''}" id="nb_${id}" onclick="doNext('${id}')">${btnTxt}</button>
+</div>`;
+}
+
+function html_result() {
+  const k = (S.q1||'B')+(S.q3||'D');
+  const r = RESULTS[k]||RESULTS.BD;
+  const name = S.name||'여러분';
+  return `<div class="card">
+  <div class="r-badge">진단 결과</div>
+  <div class="r-emoji">${r.emoji}</div>
+  <div class="r-type">${name}님은<br><strong>${r.type}</strong></div>
+  <div class="r-msg">${r.msg.replace(/\n/g,'<br>')}</div>
+  <div class="divider"></div>
+  <div id="sv-status" style="text-align:center;font-size:13px;color:#475569;min-height:20px;margin-bottom:8px;"></div>
+  <button class="btn-copy" id="copyBtn" onclick="doCopy()">📋 결과 복사해서 공유하기</button>
+  <div class="credit">⚡ 이 서베이는 <em>Claude Code</em>로 제작되었습니다<br>제작 시간: 약 2시간</div>
+</div>`;
+}
+
+function mkScreen(id) {
+  const d = DEFS[id];
+  const div = document.createElement('div');
+  div.className = `screen ${d.bg}`;
+  div.id = `scr_${id}`;
+  div.innerHTML = id==='intro' ? html_intro() : id==='result' ? html_result() : html_q(id);
+  return div;
+}
+
+function esc(s){ return s.replace(/\\/g,'\\\\').replace(/'/g,"\\'"); }
+
+// ═══════════════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════════════
+
+function goto(id) {
+  if (busy) return; busy = true;
+  const wrap = document.getElementById('screen-wrap');
+  const old  = wrap.querySelector('.screen.active');
+  const newEl = mkScreen(id);
+  wrap.appendChild(newEl);
+  requestAnimationFrame(() => {
+    if(old){ old.classList.remove('active'); old.classList.add('exit');
+      old.addEventListener('transitionend', ()=>old.remove(), {once:true}); }
+    newEl.classList.add('active');
+  });
+  S.cur = id;
+  document.getElementById('progress-fill').style.width = pct()+'%';
+  setTimeout(()=>{ busy=false; if(id==='intro') bindIntro(); newEl.scrollTop=0; }, 100);
+}
+
+function bindIntro() {
+  const inp = document.getElementById('nameInp');
+  const btn = document.getElementById('introBtn');
+  if (!inp||!btn) return;
+  inp.addEventListener('input', ()=>{ btn.classList.toggle('on', inp.value.trim().length>0); });
+  inp.addEventListener('keydown', e=>{ if(e.key==='Enter'&&inp.value.trim()) doIntro(); });
+  inp.focus();
+}
+
+// ═══════════════════════════════════════════
+//  HANDLERS  (global, called from onclick)
+// ═══════════════════════════════════════════
+
+function doIntro() {
+  const v = (document.getElementById('nameInp')||{}).value;
+  if (!v||!v.trim()) return;
+  S.name = v.trim(); goto('q1');
+}
+
+function doOpt(id, opt, isR) {
+  const d = DEFS[id];
+  if (isR) {
+    S.ans[id] = opt;
+    if (id==='q1') S.q1 = ['A','B','C'][OPT_Q1.indexOf(opt)];
+    if (id==='q3') S.q3 = ['D','E','F'][OPT_Q3.indexOf(opt)];
+  } else {
+    let arr = Array.isArray(S.ans[id]) ? S.ans[id] : [];
+    S.ans[id] = arr.includes(opt) ? arr.filter(x=>x!==opt) : [...arr,opt];
+  }
+  // Refresh option visuals
+  const scr = document.getElementById(`scr_${id}`);
+  if (!scr) return;
+  scr.querySelectorAll('.opt').forEach((el,i)=>{
+    const o = d.opts[i];
+    const sel = isR ? S.ans[id]===o : S.ans[id].includes(o);
+    el.classList.toggle('selected',sel);
+    el.querySelector('.chk').textContent = sel?'✓':'';
+  });
+  const nb = document.getElementById(`nb_${id}`);
+  if (nb) {
+    const hasA = isR ? !!S.ans[id] : S.ans[id].length>0;
+    nb.classList.toggle('on', hasA);
+  }
+}
+
+function doStar(id, val) {
+  S.ans[id] = val;
+  const scr = document.getElementById(`scr_${id}`);
+  if (!scr) return;
+  scr.querySelectorAll('.star').forEach((s,i)=>s.classList.toggle('lit',i<val));
+  const labels = ['','별로예요','아쉬워요','괜찮아요','좋아요','최고예요!'];
+  const sl = document.getElementById(`sl_${id}`); if(sl) sl.textContent = labels[val]||'';
+  const nb = document.getElementById(`nb_${id}`); if(nb) nb.classList.add('on');
+}
+
+function doNext(id) {
+  const d = DEFS[id]; const a = S.ans[id];
+  const hasA = d.type==='star' ? (a||0)>0 : (Array.isArray(a)?a.length>0:!!a);
+  if (!hasA) return;
+  const nxt = nextOf(id);
+  if (!nxt) return;
+  if (nxt==='result') saveData();
+  goto(nxt);
+}
+
+// ═══════════════════════════════════════════
+//  RESULT / COPY
+// ═══════════════════════════════════════════
+
+function doCopy() {
+  const k = (S.q1||'B')+(S.q3||'D');
+  const r = RESULTS[k]||RESULTS.BD;
+  const txt = [
+    '[AI 활용도 진단 결과]',
+    `이름: ${S.name||'익명'}`,
+    `유형: ${r.emoji} ${r.type}`,
+    `"${r.msg.replace(/\n/g,' ')}"`,
+    '',
+    '⚡ Claude Code로 제작된 서베이',
+  ].join('\n');
+
+  const doFb = () => {
+    const btn = document.getElementById('copyBtn');
+    if (!btn) return;
+    btn.textContent = '✅ 복사됐어요! 카카오톡에 붙여넣기 하세요 💬';
+    btn.classList.add('copied');
+    setTimeout(()=>{ btn.textContent='📋 결과 복사해서 공유하기'; btn.classList.remove('copied'); }, 3500);
+  };
+
+  if (navigator.clipboard&&navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(doFb).catch(()=>fbCopy(txt,doFb));
+  } else { fbCopy(txt,doFb); }
+}
+
+function fbCopy(txt, cb) {
+  const ta = document.createElement('textarea');
+  ta.value = txt; ta.style.cssText='position:fixed;opacity:0;top:0;left:0';
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand('copy'); cb(); }catch(e){}
+  document.body.removeChild(ta);
+}
+
+// ═══════════════════════════════════════════
+//  STORAGE
+// ═══════════════════════════════════════════
+
+function saveData() {
+  const k=(S.q1||'B')+(S.q3||'D'); const r=RESULTS[k]||RESULTS.BD;
+  try {
+    localStorage.setItem('ai_sv_done','1');
+    localStorage.setItem('ai_sv_info',JSON.stringify({name:S.name,type:r.type,emoji:r.emoji,date:new Date().toISOString()}));
+  } catch(e){}
+  if (!GAS_URL) return;
+  const q1Text = {A:'거의 안 씀',B:'가끔 (주 1~2회)',C:'매일'}[S.q1]||'';
+  const q3Text = {D:'처음 들어요',E:'들어보긴 했어요',F:'써봤어요'}[S.q3]||'';
+  const payload = {
+    name: S.name||'(이름 없음)',
+    q1: q1Text, q3: q3Text,
+    result: r.emoji+' '+r.type,
+    willingness: S.ans['final']||'',
+    a1:(S.ans.a1||[]).join(', '), a2:(S.ans.a2||[]).join(', '),
+    b1:(S.ans.b1||[]).join(', '), b2:S.ans.b2||'', b3:(S.ans.b3||[]).join(', '),
+    c1:(S.ans.c1||[]).join(', '), c2:S.ans.c2||'', c3:(S.ans.c3||[]).join(', '),
+    d1:(S.ans.d1||[]).join(', '), d2:(S.ans.d2||[]).join(', '),
+    e1:(S.ans.e1||[]).join(', '), e2:(S.ans.e2||[]).join(', '), e3:S.ans.e3||'',
+    f1:(S.ans.f1||[]).join(', '), f2:(S.ans.f2||[]).join(', '), f3:(S.ans.f3||[]).join(', '),
+  };
+  const el = () => document.getElementById('sv-status');
+  if(el()) el().textContent = '저장 중...';
+  fetch(GAS_URL, {method:'POST', headers:{'Content-Type':'text/plain'}, body:JSON.stringify(payload)})
+    .then(r=>r.json())
+    .then(d=>{ if(el()) el().innerHTML = d.ok ? '✅ 팀 데이터에 저장됐어요' : '⚠️ 저장 실패'; })
+    .catch(()=>{ if(el()) el().textContent='⚠️ 네트워크 오류'; });
+}
+
+function isDone() { try{return localStorage.getItem('ai_sv_done')==='1';}catch(e){return false;} }
+
+function prevInfo() { try{const r=localStorage.getItem('ai_sv_info');return r?JSON.parse(r):null;}catch(e){return null;} }
+
+// ═══════════════════════════════════════════
+//  DUPLICATE OVERLAY
+// ═══════════════════════════════════════════
+
+function showDup() {
+  const p = prevInfo();
+  const name = p?p.name:'';
+  const type = p?`${p.emoji} ${p.type}`:'';
+  const date = p?new Date(p.date).toLocaleDateString('ko-KR'):'';
+  const el = document.createElement('div');
+  el.id='dup-overlay';
+  el.innerHTML=`<div class="card" style="text-align:center;">
+  <div style="font-size:52px;margin-bottom:14px;">✅</div>
+  <div style="font-size:18px;font-weight:800;margin-bottom:8px;">${name}님, 이미 참여하셨어요!</div>
+  <div style="font-size:15px;color:#94a3b8;margin-bottom:6px;">${type}</div>
+  <div style="font-size:13px;color:#475569;margin-bottom:26px;">${date}</div>
+  <button class="btn-next on" style="margin-bottom:12px;" onclick="doRetake()">다시 참여하기</button>
+  <button class="btn-copy" onclick="document.getElementById('dup-overlay').remove()">결과 다시 보기</button>
+</div>`;
+  document.body.appendChild(el);
+}
+
+function doRetake() {
+  try{ localStorage.removeItem('ai_sv_done'); localStorage.removeItem('ai_sv_info'); }catch(e){}
+  S={name:'',q1:null,q3:null,ans:{},cur:'intro'};
+  document.getElementById('dup-overlay').remove();
+  const wrap=document.getElementById('screen-wrap');
+  const old=wrap.querySelector('.screen');
+  if(old) old.remove();
+  const el=mkScreen('intro'); wrap.appendChild(el); el.classList.add('active');
+  document.getElementById('progress-fill').style.width='0%';
+  setTimeout(bindIntro,100);
+}
+
+// ═══════════════════════════════════════════
+//  BOOT
+// ═══════════════════════════════════════════
+
+window.addEventListener('DOMContentLoaded', ()=>{
+  const wrap=document.getElementById('screen-wrap');
+  const el=mkScreen('intro'); wrap.appendChild(el); el.classList.add('active');
+  setTimeout(bindIntro,100);
+  if(isDone()) showDup();
+});
+</script>
+</body>
+</html>
